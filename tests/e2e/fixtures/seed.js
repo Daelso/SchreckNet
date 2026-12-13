@@ -147,6 +147,7 @@ async function closePool() {
 }
 
 module.exports = {
+  getPool,
   seedVampire,
   seedGarou,
   seedHunter,

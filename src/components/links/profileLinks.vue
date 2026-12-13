@@ -77,6 +77,19 @@
     </q-item-section>
   </q-item>
   <q-separator />
+  <q-item clickable style="color: red" :to="{ name: 'account' }">
+    <q-item-section avatar>
+      <q-icon color="secondary" name="manage_accounts" />
+    </q-item-section>
+
+    <q-item-section>
+      <q-item-label>Account &amp; Data</q-item-label>
+      <q-item-label caption style="color: white"
+        >Download or delete your data</q-item-label
+      >
+    </q-item-section>
+  </q-item>
+  <q-separator />
   <q-item clickable style="color: red" @click="logout">
     <q-item-section avatar>
       <q-icon color="secondary" name="logout" />

@@ -15,7 +15,8 @@ test.describe("POST /user/me/delete", () => {
   let a;
   let b;
   test.afterEach(async () => {
-    await removeUser(b); // first: b's rows may point at a's characters
+    // Order doesn't matter; each user's rows are removed on their own.
+    await removeUser(b);
     await removeUser(a);
     a = b = undefined;
   });
@@ -74,6 +75,16 @@ test.describe("POST /user/me/delete", () => {
       [ids.garouId, folder.insertId]
     );
 
+    // A vampire-line folder holding char id = a's garou id refers to a vampire, not a's garou: stays.
+    const [folder2] = await pool.query(
+      "INSERT INTO char_folders (folder_name, game_line, owner, created_at, updated_at) VALUES ('B Vamp Folder', 1, ?, NOW(), NOW())",
+      [b.id]
+    );
+    await pool.query(
+      "INSERT INTO chars_in_folders (char_id, parent_folder, created_at, updated_at) VALUES (?, ?, NOW(), NOW())",
+      [ids.garouId, folder2.insertId]
+    );
+
     const tokens = signTokens(a);
     const r = await api("POST", "/user/me/delete", {
       cookies: tokens,
@@ -97,7 +108,12 @@ test.describe("POST /user/me/delete", () => {
       [folder.insertId]
     );
     expect(entries.n).toBe(0);
-    expect((await countUserRows(b)).folders).toBe(1);
+    const [[kept]] = await pool.query(
+      "SELECT COUNT(*) n FROM chars_in_folders WHERE parent_folder = ?",
+      [folder2.insertId]
+    );
+    expect(kept.n).toBe(1);
+    expect((await countUserRows(b)).folders).toBe(2);
     expect((await countUserRows(b)).vampires).toBe(1);
 
     // Every session a had is over.

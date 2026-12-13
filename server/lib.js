@@ -73,12 +73,14 @@ const activationLimiter = rateLimit({
   message: "Too many attempts, please wait 15 minutes and try again!",
 });
 
-// Account deletion asks for the password; only failed attempts count, and
-// it's separate from the login limiter so failed deletes don't block login.
+// Account deletion asks for the password, so only wrong-password answers (403)
+// count. Everything else is skipped, so this protects the password and nothing
+// else. Separate from the login limiter so failed deletes don't block login.
 const deleteLimiter = rateLimit({
   windowMs: 900000, //15 min
   max: 5,
   skipSuccessfulRequests: true,
+  requestWasSuccessful: (req, res) => res.statusCode !== 403,
   message: "Too many attempts, please wait 15 minutes and try again!",
 });
 

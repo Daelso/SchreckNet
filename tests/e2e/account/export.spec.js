@@ -1,12 +1,14 @@
 const { test, expect } = require("@playwright/test");
-const { closePool } = require("../fixtures/seed");
+const { getPool, closePool, seedVampire } = require("../fixtures/seed");
 const { seedUser, seedUserData, signTokens, api, removeUser } = require("../fixtures/users");
 
 test.describe("GET /user/me/export", () => {
   let user;
+  let other;
   test.afterEach(async () => {
+    await removeUser(other);
     await removeUser(user);
-    user = undefined;
+    user = other = undefined;
   });
   test.afterAll(closePool);
 
@@ -17,6 +19,13 @@ test.describe("GET /user/me/export", () => {
   test("downloads everything we hold about the user, without secrets", async () => {
     user = await seedUser();
     const ids = await seedUserData(user);
+    // Another user's data must not leak into this export.
+    other = await seedUser();
+    const otherVamp = await seedVampire({ ownerId: other.id, charName: "E2E Other Vamp" });
+    await getPool().query(
+      "INSERT INTO favorites (game_id, sheet_id, favorited_by, createdAt, updatedAt) VALUES (1, ?, ?, NOW(), NOW())",
+      [otherVamp, other.id]
+    );
     const r = await api("GET", "/user/me/export", { cookies: signTokens(user) });
 
     expect(r.status).toBe(200);
@@ -33,6 +42,7 @@ test.describe("GET /user/me/export", () => {
     expect(d.pending_registrations).toHaveLength(1);
     expect(d.pending_registrations[0].password).toBeUndefined();
     expect(d.vampires.map((c) => c.id)).toEqual([ids.vampireId]);
+    expect(d.vampires.map((c) => c.id)).not.toContain(otherVamp);
     expect(d.garou.map((c) => c.id)).toEqual([ids.garouId]);
     expect(d.hunters.map((c) => c.id)).toEqual([ids.hunterId]);
     expect(d.favorites).toEqual([expect.objectContaining({ game_line: "vampire", sheet_id: 103 })]);

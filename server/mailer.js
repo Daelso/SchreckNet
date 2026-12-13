@@ -658,11 +658,11 @@ const sendAccountDeletedEmail = (target, username) => {
         </body></html>`,
       },
       (err) => {
-        if (err) console.log(err);
+        if (err) console.log("deletion email failed", err.code, err.responseCode);
       }
     );
   } catch (err) {
-    console.log(err);
+    console.log("deletion email failed", err.code);
   }
 };
 

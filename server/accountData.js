@@ -85,8 +85,12 @@ const deleteUserData = (userId) =>
       counts[label] = (counts[label] || 0) + result.affectedRows;
     };
 
-    // Lock the row so a concurrent write for this user waits, then fails its
-    // foreign key once the user is gone, instead of leaving orphans.
+    // Lock the row so concurrent writes to tables with a foreign key to users
+    // (characters, favorites.favorited_by) wait, then fail once the user is
+    // gone. char_folders.owner and games.created_by have no foreign key, so a
+    // create racing this transaction could still leave an orphan. After the
+    // commit the user's sessions are rejected, so that window is only the
+    // transaction itself.
     const [user] = await sequelize.query("SELECT email FROM users WHERE user_id = ? FOR UPDATE", {
       replacements: [userId],
       type: QueryTypes.SELECT,
@@ -97,14 +101,14 @@ const deleteUserData = (userId) =>
     const counts = {};
     for (const line of GAME_LINES) {
       await run(
-        "links_from_others",
+        "links_to_characters",
         `DELETE f FROM favorites f JOIN ${line.table} c ON f.sheet_id = c.id
          WHERE f.game_id = ? AND c.created_by = ?`,
         [line.id, userId],
         counts
       );
       await run(
-        "links_from_others",
+        "links_to_characters",
         `DELETE e FROM chars_in_folders e
          JOIN char_folders cf ON e.parent_folder = cf.folder_id
          JOIN ${line.table} c ON e.char_id = c.id

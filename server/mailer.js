@@ -653,7 +653,7 @@ const sendAccountDeletedEmail = (target, username) => {
         html: `<html><body style="font-family: sans-serif; font-size: 14px;">
           <p>Good evening ${esc(username)},</p>
           <p>As you asked, your SchreckNet account has been deleted. We permanently removed your username, email address, password, characters, favorites, character folders and Game Finder listings.</p>
-          <p>Our database host's backups roll over within 4 days, after which no copy remains. We will not restore deleted data from them.</p>
+          <p>Our database host's backups roll over within 4 days, after which no copy remains in our database backups. We will not restore deleted data from them.</p>
           <p>You don't need to do anything else. If you didn't delete your account, reply to this email straight away.</p>
         </body></html>`,
       },

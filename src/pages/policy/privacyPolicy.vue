@@ -52,12 +52,12 @@
         >
           <q-card>
             <q-card-section class="backgroundDefault">
-              If you are in the EU, the UK or the EEA, the GDPR gives you these
-              rights over your personal data, and we offer them to every user:
+              If you are in the EEA or the UK, the GDPR gives you these rights
+              over your personal data, and we offer them to every user:
               <ul>
                 <li>
                   <strong>Access and portability:</strong> download everything
-                  we hold about you as a JSON file from your
+                  stored in your account as a JSON file from your
                   <router-link to="/account">Account &amp; Data</router-link>
                   page.
                 </li>
@@ -68,7 +68,9 @@
                   character folders and your Game Finder listings, and we email
                   you to confirm. Our database host keeps daily backups that
                   roll over within 4 days; we never restore deleted data from
-                  them.
+                  them. Emails we have exchanged with you (for example
+                  activation emails or contact-form messages) stay in our
+                  mailbox; ask us through the contact page to delete them.
                 </li>
                 <li>
                   <strong>Rectification:</strong> edit your characters at any
@@ -129,9 +131,13 @@
               <br />
               We use these services to run the site: Heroku (hosting, United
               States), JawsDB (our database, hosted on Amazon Web Services),
-              Cloudflare (network security and performance), Google Gmail
-              (account emails such as activation, password reset and deletion
-              confirmations) and Google AdSense (advertising).
+              Cloudflare (network security, performance and web analytics),
+              Google Gmail (account emails such as activation, password reset
+              and deletion confirmations, and messages sent through our contact
+              form) and Google AdSense (advertising). Character portraits are
+              loaded from the image host each player chose (for example Imgur,
+              Discord, Tenor or Unsplash), so those hosts see your IP address
+              when you view a character sheet.
             </q-card-section>
           </q-card>
         </q-expansion-item>
@@ -187,9 +193,9 @@
               cookies at: www.allaboutcookies.org.
               <br />
               <br />
-              We use cookies to provide user authentication and verification as
-              well as provide additional security to the end-user. The use of
-              cookies is required to provide a unique and full user experience.
+              We use cookies to keep you logged in and to protect your account.
+              These are required for the site to work. Our advertising partner,
+              Google AdSense, also sets its own cookies; see "Advertisement".
             </q-card-section>
           </q-card>
         </q-expansion-item>
@@ -201,14 +207,23 @@
         >
           <q-card>
             <q-card-section class="backgroundDefault">
-              We may display online advertisements and we may share aggregated
-              and non-identifying information about our customers that we
-              collect through the registration process or through online surveys
-              and promotions with certain advertisers. We do not share
-              personally identifiable information about individual customers
-              with advertisers. In some instances, we may use this aggregated
-              and non-identifying information to deliver tailored advertisements
-              to the intended audience.
+              We show ads served by Google AdSense. To show and measure ads,
+              Google receives your IP address and browser information and may
+              set cookies on your device. We don't give Google or any other
+              advertiser your account details, email address or characters. You
+              can control personalised ads at
+              <a
+                href="https://adssettings.google.com"
+                target="_blank"
+                rel="noopener"
+                >adssettings.google.com</a
+              >, and read how Google uses data at
+              <a
+                href="https://policies.google.com/technologies/partner-sites"
+                target="_blank"
+                rel="noopener"
+                >policies.google.com/technologies/partner-sites</a
+              >.
             </q-card-section>
           </q-card>
         </q-expansion-item>

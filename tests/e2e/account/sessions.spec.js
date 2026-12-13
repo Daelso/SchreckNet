@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const jwt = require("jsonwebtoken");
-const { getPool, closePool } = require("../fixtures/seed");
+const { closePool } = require("../fixtures/seed");
 const { seedUser, signTokens, api, removeUser } = require("../fixtures/users");
 
 test.describe("session tokens are checked against the users table", () => {

@@ -285,6 +285,14 @@
 }
 </style>
 
+<style scoped>
+/* Links sit in red body text; underline them so they read as links. */
+a {
+  color: #ff6b6b;
+  text-decoration: underline;
+}
+</style>
+
 <script>
 import { defineComponent } from "vue";
 

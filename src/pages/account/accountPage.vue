@@ -6,11 +6,12 @@
       <div v-if="loading" class="flex flex-center q-pa-xl">
         <q-spinner color="secondary" size="3em" aria-label="Loading" />
       </div>
-      <LoginRequired
-        v-else-if="loggedOut"
-        message="Log in to manage your account and data."
-      />
+      <LoginRequired v-else-if="loggedOut" :message="loggedOutMessage" />
       <LoadError v-else-if="loadError" :message="loadError" @retry="loadUser" />
+      <div v-else-if="deleted" role="status" class="account-deleted">
+        <q-icon name="check_circle" size="28px" color="positive" />
+        <span>Your account and data have been deleted. Taking you home…</span>
+      </div>
 
       <template v-else>
         <div class="account-who">
@@ -71,6 +72,7 @@
 
           <q-form class="account-delete-form" @submit.prevent="deleteAccount">
             <q-input
+              ref="passwordInput"
               v-model="password"
               dark
               filled
@@ -85,7 +87,9 @@
               filled
               label="Type DELETE to confirm"
               autocomplete="off"
+              autocapitalize="characters"
               spellcheck="false"
+              :hint="confirmHint"
               class="account-delete-form__field"
             />
             <div
@@ -142,18 +146,27 @@ export default defineComponent({
       user: null,
       loading: true,
       loggedOut: false,
+      loggedOutMessage: "Log in to manage your account and data.",
       loadError: "",
       exporting: false,
       password: "",
       confirmText: "",
       deleting: false,
       deleteError: "",
+      deleted: false,
     };
   },
 
   computed: {
     canDelete() {
-      return this.password.length > 0 && this.confirmText === "DELETE";
+      return this.password.length > 0 && this.confirmText.trim() === "DELETE";
+    },
+    // Phone keyboards often capitalise the first letter ("Delete").
+    confirmHint() {
+      const text = this.confirmText.trim();
+      return text && text !== "DELETE"
+        ? "Type DELETE in capital letters"
+        : undefined;
     },
   },
 
@@ -184,6 +197,8 @@ export default defineComponent({
         });
         download(resp.data, "schrecknet-data.json", "application/json");
       } catch (err) {
+        // With responseType "blob" the server's error text isn't readable
+        // here, so a 403 would be treated as a session error.
         if (isSessionError(err)) this.loggedOut = true;
         else notifyApiError(this.$q, err);
       } finally {
@@ -198,29 +213,40 @@ export default defineComponent({
       try {
         await this.$api.post("/user/me/delete", {
           password: this.password,
-          confirm: this.confirmText,
+          confirm: this.confirmText.trim(),
         });
+        this.deleted = true;
         this.$q.notify({
           color: "positive",
           icon: "check",
           message: "Your account and data have been deleted.",
         });
         // Full reload: the header and profile drawer cache the user.
-        const home = window.location.href.includes("localhost")
-          ? "http://localhost:8080"
-          : window.location.origin;
-        setTimeout(() => window.location.replace(home), 1200);
+        setTimeout(() => window.location.replace(window.location.origin), 1200);
       } catch (err) {
-        if (apiStatus(err) === 403) this.password = "";
+        const status = apiStatus(err);
         if (isSessionError(err)) {
+          this.loggedOutMessage =
+            "Your session expired before anything was deleted. Log in and try again.";
           this.loggedOut = true;
-        } else if (apiStatus(err) >= 500) {
+        } else if (status === 500) {
+          // The server rolls the whole delete back on a 500.
           this.deleteError =
             "We couldn't delete your account, and nothing was removed. Try again in a moment.";
+        } else if (status === undefined || status > 500) {
+          // No response, or a proxy error (e.g. a router timeout) while the
+          // delete may still have finished.
+          this.deleteError =
+            "We couldn't confirm whether your account was deleted. Reload this page to check.";
         } else {
           this.deleteError = apiErrorMessage(err);
         }
         this.deleting = false;
+        if (status === 403 && !this.loggedOut) {
+          this.password = "";
+          // The submit button disables once the password is cleared.
+          this.$nextTick(() => this.$refs.passwordInput?.focus());
+        }
       }
     },
   },
@@ -320,6 +346,17 @@ export default defineComponent({
   .account-delete-form__submit {
     justify-self: stretch;
   }
+}
+
+.account-deleted {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  background-color: #222831;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  color: #e4e1dc;
 }
 
 .account-page__rights {

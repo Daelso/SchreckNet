@@ -1,3 +1,6 @@
+// The wrong-password test counts against the delete limiter (5 wrong
+// passwords per 15 minutes per IP, kept in memory by the API). Reruns against
+// a reused API server can hit 429; restart the API to reset it.
 const { test, expect } = require("@playwright/test");
 const { closePool } = require("../fixtures/seed");
 const {
@@ -65,6 +68,11 @@ test.describe("/account page", () => {
     await expect(deleteButton).toBeEnabled();
     await deleteButton.click();
 
+    await expect(
+      page.getByText(
+        "Your account and data have been deleted. Taking you home…"
+      )
+    ).toBeVisible();
     await page.waitForURL((url) => url.pathname === "/");
     expect((await countUserRows(user)).users).toBe(0);
   });
@@ -83,6 +91,11 @@ test.describe("/account page", () => {
     await page.getByRole("button", { name: "Delete my account" }).click();
 
     await expect(page.getByRole("alert")).toHaveText("Incorrect password.");
+    await expect(page.getByLabel("Your password")).toHaveValue("");
+    await expect(page.getByLabel("Your password")).toBeFocused();
+    await expect(page.getByLabel("Type DELETE to confirm")).toHaveValue(
+      "DELETE"
+    );
     await expect(page).toHaveURL(/\/account$/);
     expect((await countUserRows(user)).users).toBe(1);
   });

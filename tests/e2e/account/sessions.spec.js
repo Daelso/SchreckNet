@@ -26,8 +26,20 @@ test.describe("session tokens are checked against the users table", () => {
     const tokens = signTokens(a);
     await removeUser(a);
     track(await seedUser({ userId: a.id }));
-    expect((await api("GET", "/user/currentUser", { cookies: { refresh: tokens.refresh } })).status).toBe(401);
-    expect((await api("GET", "/user/currentUser", { cookies: { access: tokens.access } })).status).toBe(401);
+    expect(
+      (
+        await api("GET", "/user/currentUser", {
+          cookies: { refresh: tokens.refresh },
+        })
+      ).status
+    ).toBe(401);
+    expect(
+      (
+        await api("GET", "/user/currentUser", {
+          cookies: { access: tokens.access },
+        })
+      ).status
+    ).toBe(401);
   });
 
   test("access token from before a password reset is rejected", async () => {
@@ -57,7 +69,9 @@ test.describe("session tokens are checked against the users table", () => {
 
   test("login puts token_version into the access token", async () => {
     const u = track(await seedUser({ tokenVersion: 2 }));
-    const r = await api("POST", "/user/login", { data: { email: u.email, password: u.password } });
+    const r = await api("POST", "/user/login", {
+      data: { email: u.email, password: u.password },
+    });
     expect(r.status).toBe(200);
     const cookie = r.setCookies.find((c) => c.startsWith("access="));
     const token = cookie.split(";")[0].slice("access=".length);

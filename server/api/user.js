@@ -445,7 +445,9 @@ router.route("/me/export").get(lib.authenticateToken, async (req, res) => {
     return res.send(JSON.stringify(data, null, 2));
   } catch (err) {
     console.log(err);
-    return res.status(500).send("We couldn't build your data export. Try again in a moment.");
+    return res
+      .status(500)
+      .send("We couldn't build your data export. Try again in a moment.");
   }
 });
 
@@ -473,15 +475,25 @@ router
       if (!counts) return res.sendStatus(401);
     } catch (err) {
       // No err.sql: it can contain the email address.
-      console.log("account deletion failed", err.name, err.parent?.code ?? err.code, err.message);
+      console.log(
+        "account deletion failed",
+        err.name,
+        err.parent?.code ?? err.code,
+        err.message
+      );
       return res
         .status(500)
-        .send("We couldn't delete your account, and nothing was removed. Try again in a moment.");
+        .send(
+          "We couldn't delete your account, and nothing was removed. Try again in a moment."
+        );
     }
 
     // The account is gone; nothing below may report a failure.
     lib.clearAuthCookies(res);
-    console.log(`account deleted user_id=${user.user_id}`, JSON.stringify(counts));
+    console.log(
+      `account deleted user_id=${user.user_id}`,
+      JSON.stringify(counts)
+    );
     mailer.sendAccountDeletedEmail(user.email, user.username);
     return res.status(200).send("Your account and data have been deleted.");
   });

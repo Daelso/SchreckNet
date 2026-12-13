@@ -33,7 +33,10 @@ async function seedUser({ tokenVersion = 0, userId } = {}) {
 
 // Signs tokens exactly like server/lib.js + the login route do.
 // omitAccessTv mimics access tokens issued before this change.
-function signTokens(user, { tv = 0, accessTv = tv, omitAccessTv = false } = {}) {
+function signTokens(
+  user,
+  { tv = 0, accessTv = tv, omitAccessTv = false } = {}
+) {
   const base = {
     id: user.id,
     username: user.username,
@@ -79,23 +82,40 @@ async function api(method, path, { cookies = {}, data } = {}) {
       .headersArray()
       .filter((h) => h.name.toLowerCase() === "set-cookie")
       .map((h) => h.value);
-    return { status: resp.status(), text, json, setCookies, headers: resp.headers() };
+    return {
+      status: resp.status(),
+      text,
+      json,
+      setCookies,
+      headers: resp.headers(),
+    };
   } finally {
     await ctx.dispose();
   }
 }
 
 async function anyGameStyleId() {
-  const [rows] = await getPool().query("SELECT style_id FROM game_styles LIMIT 1");
+  const [rows] = await getPool().query(
+    "SELECT style_id FROM game_styles LIMIT 1"
+  );
   return rows[0].style_id;
 }
 
 // Gives a user one of everything the account page promises to export/delete.
 async function seedUserData(user) {
   const pool = getPool();
-  const vampireId = await seedVampire({ ownerId: user.id, charName: "E2E Acct Vamp" });
-  const garouId = await seedGarou({ ownerId: user.id, charName: "E2E Acct Garou" });
-  const hunterId = await seedHunter({ ownerId: user.id, charName: "E2E Acct Hunter" });
+  const vampireId = await seedVampire({
+    ownerId: user.id,
+    charName: "E2E Acct Vamp",
+  });
+  const garouId = await seedGarou({
+    ownerId: user.id,
+    charName: "E2E Acct Garou",
+  });
+  const hunterId = await seedHunter({
+    ownerId: user.id,
+    charName: "E2E Acct Hunter",
+  });
   await pool.query(
     "INSERT INTO favorites (game_id, sheet_id, favorited_by, createdAt, updatedAt) VALUES (1, 103, ?, NOW(), NOW())",
     [user.id]
@@ -119,7 +139,13 @@ async function seedUserData(user) {
      VALUES (?, ?, ?, 1, DATE_ADD(NOW(), INTERVAL 1 DAY), NOW(), NOW())`,
     [user.username, user.email, user.hash]
   );
-  return { vampireId, garouId, hunterId, folderId: folder.insertId, gameId: game.insertId };
+  return {
+    vampireId,
+    garouId,
+    hunterId,
+    folderId: folder.insertId,
+    gameId: game.insertId,
+  };
 }
 
 // Counts every row the spec says belongs to the user.
@@ -127,14 +153,33 @@ async function countUserRows(user) {
   const pool = getPool();
   const one = async (sql, params) => (await pool.query(sql, params))[0][0].n;
   return {
-    users: await one("SELECT COUNT(*) n FROM users WHERE user_id = ?", [user.id]),
-    pending: await one("SELECT COUNT(*) n FROM pending_registrations WHERE email = ?", [user.email]),
-    vampires: await one("SELECT COUNT(*) n FROM vampires WHERE created_by = ?", [user.id]),
-    garou: await one("SELECT COUNT(*) n FROM garou WHERE created_by = ?", [user.id]),
-    hunters: await one("SELECT COUNT(*) n FROM hunters WHERE created_by = ?", [user.id]),
-    favorites: await one("SELECT COUNT(*) n FROM favorites WHERE favorited_by = ?", [user.id]),
-    folders: await one("SELECT COUNT(*) n FROM char_folders WHERE owner = ?", [user.id]),
-    games: await one("SELECT COUNT(*) n FROM games WHERE created_by = ?", [user.id]),
+    users: await one("SELECT COUNT(*) n FROM users WHERE user_id = ?", [
+      user.id,
+    ]),
+    pending: await one(
+      "SELECT COUNT(*) n FROM pending_registrations WHERE email = ?",
+      [user.email]
+    ),
+    vampires: await one(
+      "SELECT COUNT(*) n FROM vampires WHERE created_by = ?",
+      [user.id]
+    ),
+    garou: await one("SELECT COUNT(*) n FROM garou WHERE created_by = ?", [
+      user.id,
+    ]),
+    hunters: await one("SELECT COUNT(*) n FROM hunters WHERE created_by = ?", [
+      user.id,
+    ]),
+    favorites: await one(
+      "SELECT COUNT(*) n FROM favorites WHERE favorited_by = ?",
+      [user.id]
+    ),
+    folders: await one("SELECT COUNT(*) n FROM char_folders WHERE owner = ?", [
+      user.id,
+    ]),
+    games: await one("SELECT COUNT(*) n FROM games WHERE created_by = ?", [
+      user.id,
+    ]),
   };
 }
 
@@ -152,8 +197,13 @@ async function removeUser(user) {
   for (const table of ["vampires", "garou", "hunters"]) {
     await pool.query(`DELETE FROM ${table} WHERE created_by = ?`, [user.id]);
   }
-  await pool.query("DELETE FROM pending_registrations WHERE email = ?", [user.email]);
-  await pool.query("DELETE FROM users WHERE user_id = ? AND email = ?", [user.id, user.email]);
+  await pool.query("DELETE FROM pending_registrations WHERE email = ?", [
+    user.email,
+  ]);
+  await pool.query("DELETE FROM users WHERE user_id = ? AND email = ?", [
+    user.id,
+    user.email,
+  ]);
 }
 
 module.exports = {

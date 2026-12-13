@@ -10,7 +10,8 @@ const GAME_LINES = [
   { id: 2, name: "werewolf", table: "garou" },
   { id: 3, name: "hunter", table: "hunters" },
 ];
-const lineName = (id) => (GAME_LINES.find((l) => l.id === id) || {}).name || `unknown (${id})`;
+const lineName = (id) =>
+  (GAME_LINES.find((l) => l.id === id) || {}).name || `unknown (${id})`;
 
 const select = (sql, replacements) =>
   sequelize.query(sql, { replacements, type: QueryTypes.SELECT });
@@ -26,7 +27,10 @@ const collectUserData = async (userId) => {
 
   const characters = {};
   for (const line of GAME_LINES) {
-    characters[line.table] = await select(`SELECT * FROM ${line.table} WHERE created_by = ?`, [userId]);
+    characters[line.table] = await select(
+      `SELECT * FROM ${line.table} WHERE created_by = ?`,
+      [userId]
+    );
   }
 
   const favorites = await select(
@@ -39,9 +43,10 @@ const collectUserData = async (userId) => {
   );
   // Folders can hold other users' characters, so entries export ids only.
   const entries = folders.length
-    ? await select("SELECT parent_folder, char_id FROM chars_in_folders WHERE parent_folder IN (?)", [
-        folders.map((f) => f.folder_id),
-      ])
+    ? await select(
+        "SELECT parent_folder, char_id FROM chars_in_folders WHERE parent_folder IN (?)",
+        [folders.map((f) => f.folder_id)]
+      )
     : [];
 
   return {
@@ -70,7 +75,9 @@ const collectUserData = async (userId) => {
         .map((e) => ({ char_id: e.char_id })),
     })),
     // Includes listings the user "deleted" in the UI (active = 0).
-    game_listings: await select("SELECT * FROM games WHERE created_by = ?", [userId]),
+    game_listings: await select("SELECT * FROM games WHERE created_by = ?", [
+      userId,
+    ]),
   };
 };
 
@@ -81,7 +88,10 @@ const collectUserData = async (userId) => {
 const deleteUserData = (userId) =>
   sequelize.transaction(async (transaction) => {
     const run = async (label, sql, replacements, counts) => {
-      const [result] = await sequelize.query(sql, { replacements, transaction });
+      const [result] = await sequelize.query(sql, {
+        replacements,
+        transaction,
+      });
       counts[label] = (counts[label] || 0) + result.affectedRows;
     };
 
@@ -91,11 +101,14 @@ const deleteUserData = (userId) =>
     // create racing this transaction could still leave an orphan. After the
     // commit the user's sessions are rejected, so that window is only the
     // transaction itself.
-    const [user] = await sequelize.query("SELECT email FROM users WHERE user_id = ? FOR UPDATE", {
-      replacements: [userId],
-      type: QueryTypes.SELECT,
-      transaction,
-    });
+    const [user] = await sequelize.query(
+      "SELECT email FROM users WHERE user_id = ? FOR UPDATE",
+      {
+        replacements: [userId],
+        type: QueryTypes.SELECT,
+        transaction,
+      }
+    );
     if (!user) return null;
 
     const counts = {};
@@ -123,13 +136,38 @@ const deleteUserData = (userId) =>
       [userId],
       counts
     );
-    await run("folders", "DELETE FROM char_folders WHERE owner = ?", [userId], counts);
-    await run("favorites", "DELETE FROM favorites WHERE favorited_by = ?", [userId], counts);
-    await run("game_listings", "DELETE FROM games WHERE created_by = ?", [userId], counts);
+    await run(
+      "folders",
+      "DELETE FROM char_folders WHERE owner = ?",
+      [userId],
+      counts
+    );
+    await run(
+      "favorites",
+      "DELETE FROM favorites WHERE favorited_by = ?",
+      [userId],
+      counts
+    );
+    await run(
+      "game_listings",
+      "DELETE FROM games WHERE created_by = ?",
+      [userId],
+      counts
+    );
     for (const line of GAME_LINES) {
-      await run(line.table, `DELETE FROM ${line.table} WHERE created_by = ?`, [userId], counts);
+      await run(
+        line.table,
+        `DELETE FROM ${line.table} WHERE created_by = ?`,
+        [userId],
+        counts
+      );
     }
-    await run("pending_registrations", "DELETE FROM pending_registrations WHERE email = ?", [user.email], counts);
+    await run(
+      "pending_registrations",
+      "DELETE FROM pending_registrations WHERE email = ?",
+      [user.email],
+      counts
+    );
     await run("users", "DELETE FROM users WHERE user_id = ?", [userId], counts);
     return counts;
   });

@@ -9,7 +9,16 @@ const {
   removeUser,
 } = require("../fixtures/users");
 
-const zeroCounts = { users: 0, pending: 0, vampires: 0, garou: 0, hunters: 0, favorites: 0, folders: 0, games: 0 };
+const zeroCounts = {
+  users: 0,
+  pending: 0,
+  vampires: 0,
+  garou: 0,
+  hunters: 0,
+  favorites: 0,
+  folders: 0,
+  games: 0,
+};
 
 test.describe("POST /user/me/delete", () => {
   let a;
@@ -23,7 +32,9 @@ test.describe("POST /user/me/delete", () => {
   test.afterAll(closePool);
 
   test("needs a login", async () => {
-    const r = await api("POST", "/user/me/delete", { data: { password: "x", confirm: "DELETE" } });
+    const r = await api("POST", "/user/me/delete", {
+      data: { password: "x", confirm: "DELETE" },
+    });
     expect(r.status).toBe(401);
   });
 
@@ -102,7 +113,10 @@ test.describe("POST /user/me/delete", () => {
       [b.id]
     );
     expect(bFavs.map((f) => [f.game_id, f.sheet_id])).toEqual(
-      [[1, bVamp], [3, ids.vampireId]].sort((x, y) => x[0] - y[0] || x[1] - y[1])
+      [
+        [1, bVamp],
+        [3, ids.vampireId],
+      ].sort((x, y) => x[0] - y[0] || x[1] - y[1])
     );
     const [[entries]] = await pool.query(
       "SELECT COUNT(*) n FROM chars_in_folders WHERE parent_folder = ?",
@@ -118,7 +132,15 @@ test.describe("POST /user/me/delete", () => {
     expect((await countUserRows(b)).vampires).toBe(1);
 
     // Every session a had is over.
-    expect((await api("GET", "/user/currentUser", { cookies: tokens })).status).toBe(401);
-    expect((await api("GET", "/user/currentUser", { cookies: { refresh: tokens.refresh } })).status).toBe(401);
+    expect(
+      (await api("GET", "/user/currentUser", { cookies: tokens })).status
+    ).toBe(401);
+    expect(
+      (
+        await api("GET", "/user/currentUser", {
+          cookies: { refresh: tokens.refresh },
+        })
+      ).status
+    ).toBe(401);
   });
 });

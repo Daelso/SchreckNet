@@ -220,10 +220,16 @@ router.route("/login").post(lib.limiter, async (req, res) => {
 router.route("/token").post(async (req, res) => {
   if (!req.cookies.refresh) return res.sendStatus(401);
   // Drop any access cookie so getCurrentUser goes through the refresh check.
-  const user = await lib.getCurrentUser(
-    { cookies: { refresh: req.cookies.refresh } },
-    res
-  );
+  let user;
+  try {
+    user = await lib.getCurrentUser(
+      { cookies: { refresh: req.cookies.refresh } },
+      res
+    );
+  } catch (err) {
+    console.log(err);
+    return res.status(500).send("Internal Server Error");
+  }
   if (!user) return res.status(403).send("Invalid refresh token!");
   return res.status(200).send("Token refreshed");
 });

@@ -24,7 +24,13 @@ const getLimiter = rateLimit({
 
 // Blocks the route unless the caller is logged in.
 const authenticateToken = async (req, res, next) => {
-  const user = await getCurrentUser(req, res);
+  let user;
+  try {
+    user = await getCurrentUser(req, res);
+  } catch (err) {
+    console.log(err);
+    return res.sendStatus(500);
+  }
   if (!user) {
     return res.sendStatus(401);
   }
@@ -111,41 +117,36 @@ const tokenIsCurrent = async (payload) => {
 // allow anonymous traffic can call it safely. Both tokens are checked against
 // the users table, so deleting an account or resetting a password ends every
 // session at once. Falls back to the refresh cookie and reissues the access
-// cookie when needed.
+// cookie when needed. Bad, expired or stale tokens return null; database
+// errors THROW, so callers must catch them and must not treat them as
+// "logged out" (a /new route would save the character with created_by null).
 const getCurrentUser = async (req, res) => {
   const { access, refresh } = req.cookies || {};
 
-  try {
-    if (access) {
-      let payload = null;
-      try {
-        payload = jwt.verify(access, process.env.ACCESS_TOKEN_SECRET);
-      } catch (err) {
-        // Expired or invalid: try the refresh token below.
-      }
-      if (payload && (await tokenIsCurrent(payload))) return payload;
-    }
-
-    if (!refresh) return null;
-
-    let user;
+  if (access) {
+    let payload = null;
     try {
-      user = jwt.verify(refresh, process.env.REFRESH_TOKEN_SECRET);
+      payload = jwt.verify(access, process.env.ACCESS_TOKEN_SECRET);
     } catch (err) {
-      return null;
+      // Expired or invalid: try the refresh token below.
     }
-    if (!(await tokenIsCurrent(user))) {
-      clearAuthCookies(res);
-      return null;
-    }
-    setAccessCookie(res, user);
-    return user;
+    if (payload && (await tokenIsCurrent(payload))) return payload;
+  }
+
+  if (!refresh) return null;
+
+  let user;
+  try {
+    user = jwt.verify(refresh, process.env.REFRESH_TOKEN_SECRET);
   } catch (err) {
-    // Database trouble: treat as logged out rather than crash the request
-    // (Express 4 does not catch rejected promises from middleware).
-    console.log(err);
     return null;
   }
+  if (!(await tokenIsCurrent(user))) {
+    clearAuthCookies(res);
+    return null;
+  }
+  setAccessCookie(res, user);
+  return user;
 };
 
 // CSRF backstop for cookies issued before SameSite=Lax: browsers send Origin

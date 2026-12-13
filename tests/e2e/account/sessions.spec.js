@@ -22,7 +22,7 @@ test.describe("session tokens are checked against the users table", () => {
   });
 
   test("tokens of a deleted user don't work for a new user given the same id", async () => {
-    const a = await seedUser();
+    const a = track(await seedUser());
     const tokens = signTokens(a);
     await removeUser(a);
     track(await seedUser({ userId: a.id }));

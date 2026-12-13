@@ -163,10 +163,13 @@ export default defineComponent({
     },
     // Phone keyboards often capitalise the first letter ("Delete").
     confirmHint() {
+      // Only once it's clearly wrong: lowercase letters (phone keyboards
+      // capitalise just the first one) or a full-length mismatch.
       const text = this.confirmText.trim();
-      return text && text !== "DELETE"
-        ? "Type DELETE in capital letters"
-        : undefined;
+      const wrong =
+        text !== text.toUpperCase() ||
+        (text.length >= "DELETE".length && text !== "DELETE");
+      return text && wrong ? "Type DELETE in capital letters" : undefined;
     },
   },
 

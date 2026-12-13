@@ -202,7 +202,7 @@ router.route("/login").post(lib.limiter, async (req, res) => {
         process.env.REFRESH_TOKEN_SECRET,
         { expiresIn: "90d" }
       );
-      lib.setAccessCookie(res, userInfo);
+      lib.setAccessCookie(res, { ...userInfo, tv: user.token_version });
       res.cookie("refresh", refreshToken, {
         ...lib.COOKIE_OPTIONS,
         maxAge: 7.884e9,

@@ -78,6 +78,7 @@ const setAccessCookie = (res, user) => {
       email: user.email,
       id: user.id,
       activated: user.activated,
+      tv: user.tv ?? 0,
     },
     process.env.ACCESS_TOKEN_SECRET,
     { expiresIn: "5m" }
@@ -90,40 +91,59 @@ const clearAuthCookies = (res) => {
   res.clearCookie("refresh", COOKIE_OPTIONS);
 };
 
-// A refresh token stays valid only while its tv matches the user's
-// token_version. Tokens issued before token_version existed count as 0.
-const refreshTokenIsCurrent = async (payload) => {
+// A token stays valid only while its user still exists, its tv matches the
+// user's token_version, and its email matches the account. The email check
+// stops a deleted user's token from working if MySQL gives that user_id to
+// a new sign-up. Tokens issued before tv existed count as 0.
+const tokenIsCurrent = async (payload) => {
+  if (!payload || payload.id == null) return false;
   const row = await Users.findByPk(payload.id, {
-    attributes: ["token_version"],
+    attributes: ["token_version", "email"],
   });
-  return Boolean(row) && row.token_version === (payload.tv ?? 0);
+  return (
+    Boolean(row) &&
+    row.token_version === (payload.tv ?? 0) &&
+    row.email === payload.email
+  );
 };
 
 // Returns the logged-in user, or null. Never sends a response, so routes that
-// allow anonymous traffic can call it safely. Falls back to the refresh cookie
-// and reissues the access cookie when needed.
+// allow anonymous traffic can call it safely. Both tokens are checked against
+// the users table, so deleting an account or resetting a password ends every
+// session at once. Falls back to the refresh cookie and reissues the access
+// cookie when needed.
 const getCurrentUser = async (req, res) => {
   const { access, refresh } = req.cookies || {};
 
-  if (access) {
-    try {
-      return jwt.verify(access, process.env.ACCESS_TOKEN_SECRET);
-    } catch (err) {
-      // Expired or invalid: try the refresh token below.
-    }
-  }
-
-  if (!refresh) return null;
-
   try {
-    const user = jwt.verify(refresh, process.env.REFRESH_TOKEN_SECRET);
-    if (!(await refreshTokenIsCurrent(user))) {
+    if (access) {
+      let payload = null;
+      try {
+        payload = jwt.verify(access, process.env.ACCESS_TOKEN_SECRET);
+      } catch (err) {
+        // Expired or invalid: try the refresh token below.
+      }
+      if (payload && (await tokenIsCurrent(payload))) return payload;
+    }
+
+    if (!refresh) return null;
+
+    let user;
+    try {
+      user = jwt.verify(refresh, process.env.REFRESH_TOKEN_SECRET);
+    } catch (err) {
+      return null;
+    }
+    if (!(await tokenIsCurrent(user))) {
       clearAuthCookies(res);
       return null;
     }
     setAccessCookie(res, user);
     return user;
   } catch (err) {
+    // Database trouble: treat as logged out rather than crash the request
+    // (Express 4 does not catch rejected promises from middleware).
+    console.log(err);
     return null;
   }
 };

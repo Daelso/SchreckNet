@@ -74,4 +74,60 @@ const collectUserData = async (userId) => {
   };
 };
 
-module.exports = { GAME_LINES, collectUserData };
+// GDPR erasure: removes the user and everything tied to them in one
+// transaction (all or nothing). Also removes other users' favorites and
+// folder entries that point at this user's characters. Returns per-table
+// counts for the log, or null if the user doesn't exist.
+const deleteUserData = (userId) =>
+  sequelize.transaction(async (transaction) => {
+    const run = async (label, sql, replacements, counts) => {
+      const [result] = await sequelize.query(sql, { replacements, transaction });
+      counts[label] = (counts[label] || 0) + result.affectedRows;
+    };
+
+    // Lock the row so a concurrent write for this user waits, then fails its
+    // foreign key once the user is gone, instead of leaving orphans.
+    const [user] = await sequelize.query("SELECT email FROM users WHERE user_id = ? FOR UPDATE", {
+      replacements: [userId],
+      type: QueryTypes.SELECT,
+      transaction,
+    });
+    if (!user) return null;
+
+    const counts = {};
+    for (const line of GAME_LINES) {
+      await run(
+        "links_from_others",
+        `DELETE f FROM favorites f JOIN ${line.table} c ON f.sheet_id = c.id
+         WHERE f.game_id = ? AND c.created_by = ?`,
+        [line.id, userId],
+        counts
+      );
+      await run(
+        "links_from_others",
+        `DELETE e FROM chars_in_folders e
+         JOIN char_folders cf ON e.parent_folder = cf.folder_id
+         JOIN ${line.table} c ON e.char_id = c.id
+         WHERE cf.game_line = ? AND c.created_by = ?`,
+        [line.id, userId],
+        counts
+      );
+    }
+    await run(
+      "folder_entries",
+      "DELETE e FROM chars_in_folders e JOIN char_folders cf ON e.parent_folder = cf.folder_id WHERE cf.owner = ?",
+      [userId],
+      counts
+    );
+    await run("folders", "DELETE FROM char_folders WHERE owner = ?", [userId], counts);
+    await run("favorites", "DELETE FROM favorites WHERE favorited_by = ?", [userId], counts);
+    await run("game_listings", "DELETE FROM games WHERE created_by = ?", [userId], counts);
+    for (const line of GAME_LINES) {
+      await run(line.table, `DELETE FROM ${line.table} WHERE created_by = ?`, [userId], counts);
+    }
+    await run("pending_registrations", "DELETE FROM pending_registrations WHERE email = ?", [user.email], counts);
+    await run("users", "DELETE FROM users WHERE user_id = ?", [userId], counts);
+    return counts;
+  });
+
+module.exports = { GAME_LINES, collectUserData, deleteUserData };

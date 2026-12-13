@@ -73,6 +73,15 @@ const activationLimiter = rateLimit({
   message: "Too many attempts, please wait 15 minutes and try again!",
 });
 
+// Account deletion asks for the password; only failed attempts count, and
+// it's separate from the login limiter so failed deletes don't block login.
+const deleteLimiter = rateLimit({
+  windowMs: 900000, //15 min
+  max: 5,
+  skipSuccessfulRequests: true,
+  message: "Too many attempts, please wait 15 minutes and try again!",
+});
+
 // Same options on set and clear, or browsers keep the old cookie.
 // Lax keeps the cookies off cross-site POSTs (form CSRF); the SPA is same-site.
 const COOKIE_OPTIONS = { secure: true, httpOnly: true, sameSite: "Lax" };
@@ -197,6 +206,7 @@ module.exports = {
   getLimiter,
   emailLimiter,
   activationLimiter,
+  deleteLimiter,
   COOKIE_OPTIONS,
   setAccessCookie,
   clearAuthCookies,

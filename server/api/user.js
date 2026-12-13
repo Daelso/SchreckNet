@@ -449,4 +449,38 @@ router.route("/me/export").get(lib.authenticateToken, async (req, res) => {
   }
 });
 
+// GDPR erasure: deletes the logged-in user's account and all their data.
+// A wrong password is 403, not 401: the frontend reads 401 as "session expired".
+router
+  .route("/me/delete")
+  .post(lib.authenticateToken, lib.deleteLimiter, async (req, res) => {
+    const { password, confirm } = req.body || {};
+    if (confirm !== "DELETE") {
+      return res.status(400).send("Type DELETE to confirm.");
+    }
+    if (typeof password !== "string" || password.length === 0) {
+      return res.status(400).send("Enter your password.");
+    }
+    try {
+      const user = await Users.findByPk(req.currentUser.id);
+      if (!user) return res.sendStatus(401);
+      if (!(await bcrypt.compare(password, user.password))) {
+        return res.status(403).send("Incorrect password.");
+      }
+      const { user_id, email, username } = user;
+      const counts = await accountData.deleteUserData(user_id);
+      if (!counts) return res.sendStatus(401);
+
+      lib.clearAuthCookies(res);
+      console.log(`account deleted user_id=${user_id}`, JSON.stringify(counts));
+      mailer.sendAccountDeletedEmail(email, username);
+      return res.status(200).send("Your account and data have been deleted.");
+    } catch (err) {
+      console.log(err);
+      return res
+        .status(500)
+        .send("We couldn't delete your account, and nothing was removed. Try again in a moment.");
+    }
+  });
+
 module.exports = router; //Exports our routes

@@ -473,7 +473,7 @@ router
       if (!counts) return res.sendStatus(401);
     } catch (err) {
       // No err.sql: it can contain the email address.
-      console.log("account deletion failed", err.name, err.code, err.message);
+      console.log("account deletion failed", err.name, err.parent?.code ?? err.code, err.message);
       return res
         .status(500)
         .send("We couldn't delete your account, and nothing was removed. Try again in a moment.");

@@ -54,6 +54,7 @@ test.describe("POST /user/me/delete", () => {
     const ids = await seedUserData(a);
     // The "(3, vampireId) stays" row below assumes these differ.
     expect(ids.hunterId).not.toBe(ids.vampireId);
+    expect(ids.garouId).not.toBe(ids.vampireId);
 
     // b favorites and files a's characters, and has unrelated data that must survive.
     b = await seedUser();

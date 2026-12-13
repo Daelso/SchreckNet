@@ -12,6 +12,7 @@ const validator = require("validator");
 const { sequelize } = require("../database");
 const lib = require("../lib");
 const mailer = require("../mailer");
+const accountData = require("../accountData");
 
 // Compared against when the email is unknown; never matches a real login.
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
@@ -433,5 +434,19 @@ router
       return res.status(400).send("Failed to send mail");
     }
   });
+
+// GDPR access / portability: everything we hold about the logged-in user.
+router.route("/me/export").get(lib.authenticateToken, async (req, res) => {
+  try {
+    const data = await accountData.collectUserData(req.currentUser.id);
+    if (!data) return res.sendStatus(401);
+    res.set("Cache-Control", "no-store");
+    res.attachment("schrecknet-data.json");
+    return res.send(JSON.stringify(data, null, 2));
+  } catch (err) {
+    console.log(err);
+    return res.status(500).send("We couldn't build your data export. Try again in a moment.");
+  }
+});
 
 module.exports = router; //Exports our routes

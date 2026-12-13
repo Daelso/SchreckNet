@@ -12,6 +12,7 @@ const validator = require("validator");
 const { sequelize } = require("../database");
 const lib = require("../lib");
 const mailer = require("../mailer");
+const accountData = require("../accountData");
 
 // Compared against when the email is unknown; never matches a real login.
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
@@ -202,7 +203,7 @@ router.route("/login").post(lib.limiter, async (req, res) => {
         process.env.REFRESH_TOKEN_SECRET,
         { expiresIn: "90d" }
       );
-      lib.setAccessCookie(res, userInfo);
+      lib.setAccessCookie(res, { ...userInfo, tv: user.token_version });
       res.cookie("refresh", refreshToken, {
         ...lib.COOKIE_OPTIONS,
         maxAge: 7.884e9,
@@ -220,10 +221,16 @@ router.route("/login").post(lib.limiter, async (req, res) => {
 router.route("/token").post(async (req, res) => {
   if (!req.cookies.refresh) return res.sendStatus(401);
   // Drop any access cookie so getCurrentUser goes through the refresh check.
-  const user = await lib.getCurrentUser(
-    { cookies: { refresh: req.cookies.refresh } },
-    res
-  );
+  let user;
+  try {
+    user = await lib.getCurrentUser(
+      { cookies: { refresh: req.cookies.refresh } },
+      res
+    );
+  } catch (err) {
+    console.log(err);
+    return res.status(500).send("Internal Server Error");
+  }
   if (!user) return res.status(403).send("Invalid refresh token!");
   return res.status(200).send("Token refreshed");
 });
@@ -426,6 +433,69 @@ router
       console.log(err);
       return res.status(400).send("Failed to send mail");
     }
+  });
+
+// GDPR access / portability: everything we hold about the logged-in user.
+router.route("/me/export").get(lib.authenticateToken, async (req, res) => {
+  try {
+    const data = await accountData.collectUserData(req.currentUser.id);
+    if (!data) return res.sendStatus(401);
+    res.set("Cache-Control", "no-store");
+    res.attachment("schrecknet-data.json");
+    return res.send(JSON.stringify(data, null, 2));
+  } catch (err) {
+    console.log(err);
+    return res
+      .status(500)
+      .send("We couldn't build your data export. Try again in a moment.");
+  }
+});
+
+// GDPR erasure: deletes the logged-in user's account and all their data.
+// A wrong password is 403, not 401: the frontend reads 401 as "session expired".
+router
+  .route("/me/delete")
+  .post(lib.authenticateToken, lib.deleteLimiter, async (req, res) => {
+    const { password, confirm } = req.body || {};
+    if (confirm !== "DELETE") {
+      return res.status(400).send("Type DELETE to confirm.");
+    }
+    if (typeof password !== "string" || password.length === 0) {
+      return res.status(400).send("Enter your password.");
+    }
+    let user;
+    let counts;
+    try {
+      user = await Users.findByPk(req.currentUser.id);
+      if (!user) return res.sendStatus(401);
+      if (!(await bcrypt.compare(password, user.password))) {
+        return res.status(403).send("Incorrect password.");
+      }
+      counts = await accountData.deleteUserData(user.user_id);
+      if (!counts) return res.sendStatus(401);
+    } catch (err) {
+      // No err.sql: it can contain the email address.
+      console.log(
+        "account deletion failed",
+        err.name,
+        err.parent?.code ?? err.code,
+        err.message
+      );
+      return res
+        .status(500)
+        .send(
+          "We couldn't delete your account, and nothing was removed. Try again in a moment."
+        );
+    }
+
+    // The account is gone; nothing below may report a failure.
+    lib.clearAuthCookies(res);
+    console.log(
+      `account deleted user_id=${user.user_id}`,
+      JSON.stringify(counts)
+    );
+    mailer.sendAccountDeletedEmail(user.email, user.username);
+    return res.status(200).send("Your account and data have been deleted.");
   });
 
 module.exports = router; //Exports our routes

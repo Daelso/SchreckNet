@@ -9,7 +9,13 @@ const CharsInFolders = require("../models/char_folder/CharsInFolders");
 //Route is base/hunters/
 router.route("/new").post(lib.postLimiter, async (req, res) => {
   try {
-    const currentUser = (await lib.getCurrentUser(req, res))?.id ?? null;
+    let currentUser;
+    try {
+      currentUser = (await lib.getCurrentUser(req, res))?.id ?? null;
+    } catch (err) {
+      console.log(err);
+      return res.status(500).send("Internal Server Error");
+    }
     const newHunter = await Hunters.create({
       charName: req.body.name,
       cell: req.body.cell,
@@ -119,7 +125,13 @@ router.route("/card").get(async (req, res) => {
 
 router.route("/hunter/edit/:id").put(lib.postLimiter, async (req, res) => {
   try {
-    const currentUser = await lib.getCurrentUser(req, res);
+    let currentUser;
+    try {
+      currentUser = await lib.getCurrentUser(req, res);
+    } catch (err) {
+      console.log(err);
+      return res.status(500).send("Internal Server Error");
+    }
 
     const hunter = await Hunters.findByPk(req.params.id);
 
@@ -167,7 +179,13 @@ router.route("/hunter/edit/:id").put(lib.postLimiter, async (req, res) => {
 
 router.route("/delete/:id").delete(lib.limiter, async (req, res) => {
   try {
-    let currentUser = await lib.getCurrentUser(req, res);
+    let currentUser;
+    try {
+      currentUser = await lib.getCurrentUser(req, res);
+    } catch (err) {
+      console.log(err);
+      return res.status(500).send("Internal Server Error");
+    }
 
     const hunter = await Hunters.findByPk(req.params.id);
 

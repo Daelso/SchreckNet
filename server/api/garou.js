@@ -21,7 +21,13 @@ const CharsInFolders = require("../models/char_folder/CharsInFolders.js");
 
 router.route("/new").post(lib.postLimiter, async (req, res) => {
   try {
-    const currentUser = (await lib.getCurrentUser(req, res))?.id ?? null;
+    let currentUser;
+    try {
+      currentUser = (await lib.getCurrentUser(req, res))?.id ?? null;
+    } catch (err) {
+      console.log(err);
+      return res.status(500).send("Internal Server Error");
+    }
 
     const newGarou = await Garou.create({
       charName: req.body.name,
@@ -63,7 +69,13 @@ router.route("/new").post(lib.postLimiter, async (req, res) => {
 
 router.route("/edit/:id").put(lib.postLimiter, async (req, res) => {
   try {
-    const currentUser = await lib.getCurrentUser(req, res);
+    let currentUser;
+    try {
+      currentUser = await lib.getCurrentUser(req, res);
+    } catch (err) {
+      console.log(err);
+      return res.status(500).send("Internal Server Error");
+    }
 
     const garou = await Garou.findByPk(req.params.id);
 
@@ -316,7 +328,13 @@ router.route("/card").get(async (req, res) => {
 
 router.route("/delete/:id").delete(lib.postLimiter, async (req, res) => {
   try {
-    let currentUser = await lib.getCurrentUser(req, res);
+    let currentUser;
+    try {
+      currentUser = await lib.getCurrentUser(req, res);
+    } catch (err) {
+      console.log(err);
+      return res.status(500).send("Internal Server Error");
+    }
 
     const garou = await Garou.findByPk(req.params.id);
 

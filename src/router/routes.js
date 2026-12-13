@@ -134,6 +134,12 @@ const routes = [
         component: () => import("pages/myFavs.vue"),
       },
       {
+        name: "account",
+        meta: { title: "Your Account" },
+        path: "/account",
+        component: () => import("pages/account/accountPage.vue"),
+      },
+      {
         name: "baseSearch",
         meta: { title: "Search Characters" },
         path: "/search",

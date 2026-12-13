@@ -11,14 +11,15 @@
         >
           <q-card>
             <q-card-section class="backgroundDefault">
-              A quick summary is that we collect basic personal information when
-              you create an account or create/submit various web forms across
-              the site. This website is free to use without an account but to
-              access all features one is required. All information entered in
-              the registration form and various forms throughout the site is
-              entered into our database which helps provide the content you
-              enjoy. At present, the only personal information collected is your
-              email address.
+              We collect personal information when you create an account and
+              when you use the site. The site is free to use without an account;
+              saving characters and some other features need one. The personal
+              information we hold is your username, your email address, a hashed
+              copy of your password, the date you signed up, the characters,
+              favorites, folders and Game Finder listings you create, and your
+              IP address (see below). We are the data controller for this
+              information; contact us through the
+              <router-link to="/contact">contact page</router-link>.
             </q-card-section>
           </q-card>
         </q-expansion-item>
@@ -26,15 +27,18 @@
         <q-expansion-item
           expand-separator
           icon="monitor"
-          label="Non-personal information gathering"
+          label="Information collected automatically"
           dark
         >
           <q-card>
             <q-card-section class="backgroundDefault">
-              We collect a score of non-personal information as you navigate the
-              site such as IP address, links visited and the various character
-              data that you enter into our forms. This is so that we can store
-              and provide to you any characters in which you would like to save.
+              When you use the site, our servers and the services listed under
+              "Information transfer and storage" see your IP address and the
+              pages you request. IP addresses count as personal data under the
+              GDPR. We use them to run and protect the site, for example to
+              rate-limit login attempts, and we don't store them in our
+              database. Our advertising partner may also use them; see
+              "Advertisement".
             </q-card-section>
           </q-card>
         </q-expansion-item>
@@ -42,27 +46,46 @@
         <q-expansion-item
           expand-separator
           icon="note_add"
-          label="Managing your data"
+          label="Your data and your rights (GDPR)"
+          caption="Download or delete your data at any time"
           dark
         >
           <q-card>
             <q-card-section class="backgroundDefault">
-              You are able to access, add to, update and delete certain Personal
-              Information about you. The information you can view, update, and
-              delete may change as the Website or Services change. When you
-              update information, however, we may maintain a copy of the
-              unrevised information in our records. Some information may remain
-              in our private records after your deletion of such information
-              from your account. We will retain and use your information as
-              necessary to comply with our legal obligations, resolve disputes,
-              and enforce our agreements. We may use any aggregated data derived
-              from or incorporating your Personal Information after you update
-              or delete it, but not in a manner that would identify you
-              personally. Once the retention period expires, Personal
-              Information shall be deleted. Therefore, the right to access, the
-              right to erasure, the right to rectification and the right to data
-              portability cannot be enforced after the expiration of the
-              retention period.
+              If you are in the EEA or the UK, the GDPR gives you these rights
+              over your personal data, and we offer them to every user:
+              <ul>
+                <li>
+                  <strong>Access and portability:</strong> download everything
+                  stored in your account as a JSON file from your
+                  <router-link to="/account">Account &amp; Data</router-link>
+                  page.
+                </li>
+                <li>
+                  <strong>Erasure:</strong> delete your account from the same
+                  page. Deletion is immediate and permanent. It removes your
+                  account, every character you made, your favorites, your
+                  character folders and your Game Finder listings, and we email
+                  you to confirm. Our database host keeps daily backups that
+                  roll over within 4 days; we never restore deleted data from
+                  them. Emails we have exchanged with you (for example
+                  activation emails or contact-form messages) stay in our
+                  mailbox; ask us through the contact page to delete them.
+                </li>
+                <li>
+                  <strong>Rectification:</strong> edit your characters at any
+                  time, reset your password from the login page, or ask us to
+                  correct anything else.
+                </li>
+                <li>
+                  <strong>Objection and restriction:</strong> ask us to stop or
+                  limit how we use your data.
+                </li>
+              </ul>
+              You can also make any of these requests through the
+              <router-link to="/contact">contact page</router-link>. We will
+              answer within one month. If you aren't happy with our answer, you
+              can complain to your local data protection authority.
             </q-card-section>
           </q-card>
         </q-expansion-item>
@@ -104,6 +127,17 @@
               If any such transfer takes place, you can find out more by
               inquiring with us using the information provided in the contact
               section.
+              <br />
+              <br />
+              We use these services to run the site: Heroku (hosting, United
+              States), JawsDB (our database, hosted on Amazon Web Services),
+              Cloudflare (network security, performance and web analytics),
+              Google Gmail (account emails such as activation, password reset
+              and deletion confirmations, and messages sent through our contact
+              form) and Google AdSense (advertising). Character portraits are
+              loaded from the image host each player chose (for example Imgur,
+              Discord, Tenor or Unsplash), so those hosts see your IP address
+              when you view a character sheet.
             </q-card-section>
           </q-card>
         </q-expansion-item>
@@ -159,9 +193,9 @@
               cookies at: www.allaboutcookies.org.
               <br />
               <br />
-              We use cookies to provide user authentication and verification as
-              well as provide additional security to the end-user. The use of
-              cookies is required to provide a unique and full user experience.
+              We use cookies to keep you logged in and to protect your account.
+              These are required for the site to work. Our advertising partner,
+              Google AdSense, also sets its own cookies; see "Advertisement".
             </q-card-section>
           </q-card>
         </q-expansion-item>
@@ -173,14 +207,23 @@
         >
           <q-card>
             <q-card-section class="backgroundDefault">
-              We may display online advertisements and we may share aggregated
-              and non-identifying information about our customers that we
-              collect through the registration process or through online surveys
-              and promotions with certain advertisers. We do not share
-              personally identifiable information about individual customers
-              with advertisers. In some instances, we may use this aggregated
-              and non-identifying information to deliver tailored advertisements
-              to the intended audience.
+              We show ads served by Google AdSense. To show and measure ads,
+              Google receives your IP address and browser information and may
+              set cookies on your device. We don't give Google or any other
+              advertiser your account details, email address or characters. You
+              can control personalised ads at
+              <a
+                href="https://adssettings.google.com"
+                target="_blank"
+                rel="noopener"
+                >adssettings.google.com</a
+              >, and read how Google uses data at
+              <a
+                href="https://policies.google.com/technologies/partner-sites"
+                target="_blank"
+                rel="noopener"
+                >policies.google.com/technologies/partner-sites</a
+              >.
             </q-card-section>
           </q-card>
         </q-expansion-item>
@@ -224,8 +267,7 @@
               despite best efforts.
               <br />
               <br />
-              All user passwords are encrypted and hashed for our users
-              security.
+              Passwords are stored only as bcrypt hashes, never in plain text.
             </q-card-section>
           </q-card>
         </q-expansion-item>
@@ -233,16 +275,17 @@
           expand-separator
           icon="key"
           label="Data breach"
-          caption="We will notify all users ASAP"
+          caption="How we handle a breach"
           dark
         >
           <q-card>
             <q-card-section class="backgroundDefault">
-              In the unfortunate event of a data breach or compromise of user
-              data we will be sure to send out an email to all affected users as
-              well as make it known on the front page of the website. We will
-              quickly reach out to and cooperate with law enforcement as well as
-              any following investigations.
+              If a breach puts your personal data at risk, we will report it to
+              the relevant data protection authority within 72 hours of finding
+              out, as the GDPR requires. If the risk to you is high, we will
+              also email every affected user without delay and post a notice on
+              the front page. We will cooperate with law enforcement and any
+              investigation.
             </q-card-section>
           </q-card>
         </q-expansion-item>
@@ -254,6 +297,14 @@
 <style>
 .backgroundDefault {
   background-color: #171a1e;
+}
+</style>
+
+<style scoped>
+/* Links sit in red body text; underline them so they read as links. */
+a {
+  color: #ff6b6b;
+  text-decoration: underline;
 }
 </style>
 
